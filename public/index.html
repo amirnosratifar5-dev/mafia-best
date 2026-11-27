@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010"><title>مافیا بست</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">MAFIA <b>BEST</b></div><div class="tag">شب، راز، اعتماد...</div></header>
+<main>
+<section id="auth" class="card">
+<h1>به مافیا بست خوش آمدی</h1><p class="muted">برای ورود، شماره موبایل ایران را وارد کن.</p>
+<label>شماره موبایل</label><input id="phone" inputmode="tel" placeholder="09123456789" maxlength="13">
+<button id="sendOtp">دریافت کد تأیید</button>
+<div id="verifyBox" class="hidden"><label>کد ۵ رقمی</label><input id="otp" inputmode="numeric" maxlength="5" placeholder="12345"><label>نام مستعار دلخواه</label><input id="nickname" maxlength="20" placeholder="مثلاً کارآگاه شب"><button id="verify">ورود به بازی</button></div>
+<p id="authMsg" class="msg"></p><small class="muted">نسخه آزمایشی: کد روی همین صفحه نمایش داده می‌شود؛ پیامک واقعی هنوز متصل نیست.</small>
+</section>
+
+<section id="home" class="hidden">
+<div class="welcome"><h2>سلام <span id="playerName"></span> 👋</h2><p>برای شروع، اتاق بساز یا وارد یک بازی شو.</p></div>
+<div class="grid">
+<div class="card"><h3>ساخت اتاق</h3><input id="roomTitle" placeholder="نام اتاق"><select id="privacy"><option value="public">عمومی</option><option value="private">خصوصی</option></select><input id="roomPass" class="hidden" placeholder="رمز اتاق"><button id="createRoom">ساخت اتاق</button></div>
+<div class="card"><h3>ورود با کد</h3><input id="roomCode" placeholder="کد اتاق"><input id="joinPass" placeholder="رمز (برای اتاق خصوصی)"><button id="joinRoom">ورود به اتاق</button></div>
+</div>
+<div class="card"><div class="row"><h3>اتاق‌های عمومی</h3><button class="secondary" id="refresh">به‌روزرسانی</button></div><div id="roomList" class="roomlist">در حال دریافت...</div></div>
+</section>
+
+<section id="lobby" class="hidden card">
+<div class="row"><div><h2 id="roomHeading">اتاق</h2><p class="muted">کد ورود: <b id="roomCodeShow"></b></p></div><button class="secondary" id="copyCode">کپی کد</button></div>
+<div class="row"><h3>بازیکنان</h3><span id="playerCount" class="pill"></span></div><ul id="players"></ul>
+<p id="hostHint" class="muted"></p><button id="startGame">شروع بازی (حداقل ۵ نفر)</button><button id="leaveRoom" class="secondary">خروج از اتاق</button>
+<div id="gameBox" class="hidden gamebox"><h3>وضعیت بازی</h3><div id="myRole" class="role">نقش شما: —</div><p id="phaseText"></p><div id="voteArea"></div><button id="makeDay" class="secondary">اعلام روز (گاد)</button></div>
+</section>
+<p id="globalMsg" class="msg"></p>
+</main><footer>MAFIA BEST · نسخه آزمایشی ۱.۰</footer>
+</div>
+<script src="/socket.io/socket.io.js"></script><script src="app.js"></script>
+</body></html>
