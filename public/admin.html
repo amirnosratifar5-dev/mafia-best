@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت Mafia Best</title>
+<style>
+*{box-sizing:border-box}
+body{background:#090909;color:white;font-family:tahoma;margin:0;padding:20px}
+.container{max-width:850px;margin:30px auto}
+.card{background:#171717;border:1px solid #b99735;border-radius:16px;padding:20px;margin:15px 0;text-align:center}
+.logo{text-align:center;font-size:28px;font-weight:bold}
+.logo span,h2{color:#d6ad42}
+input{width:100%;padding:14px;margin:15px 0;background:#252525;color:white;border:1px solid #777;border-radius:8px}
+button{padding:12px 18px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.number{font-size:30px;color:#d6ad42}
+.hidden{display:none}
+@media(max-width:500px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="logo">MAFIA <span>BEST</span></div>
+
+<div id="login" class="card">
+<h2>ورود مدیر</h2>
+<input id="password" type="password" placeholder="رمز مدیریت">
+<button onclick="login()">ورود به پنل</button>
+<p id="message"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<h2>داشبورد مدیریت</h2>
+
+<div class="card">
+<h2>کاربران آنلاین</h2>
+<div id="usersList">در حال دریافت...</div>
+</div>
+
+<div class="card">
+<h2>کاربران مسدودشده</h2>
+<div id="blockedUsersList">در حال دریافت...</div>
+</div>
+
+<div class="grid">
+<div class="card">کاربران آنلاین<div class="number" id="online">۰</div></div>
+<div class="card">اتاق‌های فعال<div class="number" id="rooms">۰</div></div>
+<div class="card">کل بازیکنان<div class="number" id="players">۰</div></div>
+<div class="card">بازی‌های در حال اجرا<div class="number" id="games">۰</div></div>
+</div>
+
+<div class="card">
+<p id="status">آماده</p>
+<button onclick="refreshAll()">بروزرسانی</button>
+<button onclick="logout()">خروج</button>
+</div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+function escapeText(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function showLogin(){
+ $("dashboard").classList.add("hidden");
+ $("login").classList.remove("hidden");
+}
+
+function showDashboard(){
+ $("login").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+}
+
+async function login(){
+ $("message").innerText="در حال بررسی...";
+ try{
+  const r=await fetch("/admin/login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({password:$("password").value})
+  });
+  const d=await r.json();
+  if(d.ok){
+   showDashboard();
+   refreshAll();
+  }else{
+   $("message").innerText=d.error||"رمز اشتباه است";
+  }
+ }catch(e){
+  $("message").innerText="ارتباط با سرور برقرار نیست";
+ }
+}
+
+async function loadUsers(){
+ try{
+  const r=await fetch("/admin/users");
+  if(r.status===401)return;
+  if(!r.ok)throw new Error();
+  const d=await r.json();
+  const box=$("usersList");
+
+  if(!d.users.length){
+   box.innerHTML="در حال حاضر کاربری آنلاین نیست.";
+   return;
+  }
+
+  box.innerHTML=d.users.map(u=>`
+   <div class="card">
+    <b style="color:#d6ad42">${escapeText(u.name)}</b>
+    <p>شناسه: ${escapeText(u.id)}</p>
+    <p>اتاق: ${escapeText(u.roomTitle||"بدون اتاق")}</p>
+    <p>کد اتاق: ${escapeText(u.roomCode||"-")}</p>
+    <button style="background:#b83232;color:white"
+     onclick="disconnectUser('${escapeText(u.socketId)}')">قطع اتصال</button>
+    <button style="background:#8b2222;color:white"
+     onclick="blockUser('${escapeText(u.socketId)}')">مسدود کردن</button>
+   </div>
+  `).join("");
+ }catch(e){
+  $("usersList").innerText="خطا در دریافت کاربران";
+ }
+}
+
+async function disconnectUser(socketId){
+ if(!confirm("اتصال این کاربر قطع شود؟"))return;
+ try{
+  const r=await fetch("/admin/users/"+encodeURIComponent(socketId)+"/disconnect",{method:"POST"});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"عملیات ناموفق");
+  alert("اتصال قطع شد");
+  refreshAll();
+ }catch(e){alert(e.message);}
+}
+
+async function blockUser(socketId){
+ if(!confirm("این کاربر مسدود شود؟"))return;
+ try{
+  const r=await fetch("/admin/users/"+encodeURIComponent(socketId)+"/block",{method:"POST"});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"عملیات ناموفق");
+  alert("کاربر مسدود شد");
+  refreshAll();
+ }catch(e){alert(e.message);}
+}
+
+async function loadBlockedUsers(){
+ try{
+  const r=await fetch("/admin/blocked");
+  if(r.status===401)return;
+  if(!r.ok)throw new Error();
+  const d=await r.json();
+  const box=$("blockedUsersList");
+
+  if(!d.users.length){
+   box.innerHTML="کاربر مسدودشده‌ای وجود ندارد.";
+   return;
+  }
+
+  box.innerHTML=d.users.map(u=>`
+   <div class="card">
+    <b style="color:#d6ad42">${escapeText(u.name)}</b>
+    <p>شماره: ${escapeText(u.phone)}</p>
+    <button style="background:#228b45;color:white"
+     onclick="unblockUser('${escapeText(u.phone)}')">رفع مسدودی</button>
+   </div>
+  `).join("");
+ }catch(e){
+  $("blockedUsersList").innerText="خطا در دریافت فهرست";
+ }
+}
+
+async function unblockUser(phone){
+ if(!confirm("مسدودی این کاربر برداشته شود؟"))return;
+ try{
+  const r=await fetch("/admin/users/"+encodeURIComponent(phone)+"/unblock",{method:"POST"});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"عملیات ناموفق");
+  alert("مسدودی برداشته شد");
+  refreshAll();
+ }catch(e){alert(e.message);}
+}
+
+async function loadStats(){
+ try{
+  const r=await fetch("/admin/stats");
+  if(r.status===401){showLogin();return;}
+  if(!r.ok)throw new Error();
+  const d=await r.json();
+  $("online").innerText=d.onlineUsers;
+  $("rooms").innerText=d.activeRooms;
+  $("players").innerText=d.totalPlayers;
+  $("games").innerText=d.runningGames;
+  $("status").innerText="آمار با موفقیت دریافت شد";
+ }catch(e){
+  $("status").innerText="خطا در دریافت آمار";
+ }
+}
+
+function refreshAll(){
+ loadStats();
+ loadUsers();
+ loadBlockedUsers();
+}
+
+async function checkLogin(){
+ try{
+  const r=await fetch("/admin/check");
+  if(r.ok){
+   showDashboard();
+   refreshAll();
+  }else showLogin();
+ }catch(e){showLogin();}
+}
+
+async function logout(){
+ await fetch("/admin/logout",{method:"POST"});
+ showLogin();
+}
+
+checkLogin();
+
+setInterval(()=>{
+ if(!$("dashboard").classList.contains("hidden"))refreshAll();
+},10000);
+</script>
+</body>
+</html>

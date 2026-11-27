@@ -55,6 +55,7 @@ $("makeDay").onclick = async () => { const r = await call("game:day", {}); if (!
 $("leaveRoom").onclick = () => { socket.emit("room:leave"); currentRoom = null; myRole = null; show("home"); loadRooms(); };
 $("copyCode").onclick = async () => { try { await navigator.clipboard.writeText($("roomCodeShow").textContent); msg("globalMsg","کد اتاق کپی شد."); } catch { msg("globalMsg","کد اتاق: " + $("roomCodeShow").textContent); } };
 socket.on("room:update", room => { if (currentRoom && room.code === currentRoom.code) renderRoom(room); if (!$("home").classList.contains("hidden")) loadRooms(); });
+socket.on("rooms:update", () => { if (!$("home").classList.contains("hidden")) loadRooms(); });
 socket.on("game:role", data => { myRole = data.role; $("myRole").textContent = "نقش شما: " + myRole; });
 socket.on("game:phase", data => {
   $("gameBox").classList.remove("hidden"); $("phaseText").textContent = data.message;
